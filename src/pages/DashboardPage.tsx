@@ -39,9 +39,8 @@ import { formatMoney } from '@/utils/currency';
 import { formatDate, formatTime } from '@/utils/date';
 import { formatPaymentMethod } from '@/utils/payment';
 import { receiptOrderTypeLabel } from '@/utils/receipt';
-// Bundled with the app (1600×500, ~110 KB) and precached by the service
-// worker, so the default banner is available immediately and offline with
-// no external image request. A custom banner from Settings replaces it.
+// Bundled with the app (1600×500, ~110 KB) as a static asset, so the
+// default banner needs no external image request. A custom banner from Settings replaces it.
 import defaultBannerUrl from '@/assets/default-restaurant-banner.jpg';
 import styles from './DashboardPage.module.css';
 

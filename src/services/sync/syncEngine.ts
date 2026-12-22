@@ -33,6 +33,7 @@ import { SYNC_CONFIG } from '@/config/sync.config';
 import { repositories } from '@/data/repositories';
 import { setChangeTracking } from '@/data/repositories/changeTracker';
 import { STORES } from '@/config/storage.config';
+import { requireOnlineAuthorization } from '@/services/onlineAuthorization';
 import { syncQueueService } from '../syncQueueService';
 import {
   createSyncClient,
@@ -233,6 +234,9 @@ export const syncEngine = {
 
       while (batch.length > 0 && processed < maxBatches) {
         processed += 1;
+        // Queued work never goes out on an authorization that has lapsed;
+        // refusal leaves the batch pending for a later, authorized drain.
+        await requireOnlineAuthorization();
         await syncQueueService.markSyncing(batch.map((r) => r.id));
 
         const result = await client.push(batch.map(toItem));

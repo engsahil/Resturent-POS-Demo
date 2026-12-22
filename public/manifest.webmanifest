@@ -2,7 +2,7 @@
   "id": "./",
   "name": "POS - Point of Sale",
   "short_name": "POS",
-  "description": "Offline-first Point of Sale for restaurants. Take orders, print receipts and track sales without an internet connection.",
+  "description": "Point of Sale for restaurants. Take orders, print receipts and track sales. Requires an online connection.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

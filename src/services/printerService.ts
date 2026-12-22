@@ -22,6 +22,7 @@ import type {
   ReceiptWidth,
 } from './receiptService';
 import { encodeKitchenReceipt, encodeReceiptWithLogo } from './escpos';
+import { requireOnlineAuthorization } from './onlineAuthorization';
 
 export type TransportKind = 'usb' | 'serial';
 
@@ -263,6 +264,7 @@ export const printerService = {
   ): Promise<void> {
     const transport = active;
     if (!transport) throw new Error('No printer connected.');
+    await requireOnlineAuthorization();
     const bytes = await encodeReceiptWithLogo(model, width);
     await transport.write(bytes);
   },
@@ -274,6 +276,7 @@ export const printerService = {
   ): Promise<void> {
     const transport = active;
     if (!transport) throw new Error('No printer connected.');
+    await requireOnlineAuthorization();
     await transport.write(encodeKitchenReceipt(model, width));
   },
 
@@ -285,6 +288,7 @@ export const printerService = {
   ): Promise<void> {
     const transport = active;
     if (!transport) throw new Error('No printer connected.');
+    await requireOnlineAuthorization();
     const customerBytes = await encodeReceiptWithLogo(customer, width);
     const kitchenBytes = encodeKitchenReceipt(kitchen, width);
     await transport.write(customerBytes);

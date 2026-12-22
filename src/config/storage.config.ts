@@ -2,8 +2,7 @@
  * Storage configuration: database identity, versioning and object stores.
  *
  * IndexedDB is the system of record for this application. Every business
- * entity is persisted here so the terminal keeps working offline and data
- * survives refreshes, restarts and device reboots.
+ * entity is persisted here so data survives refreshes, restarts and device reboots.
  *
  * To evolve the schema: add/extend a store below, bump DB_VERSION, and add a
  * migration step to MIGRATIONS. Never mutate an existing migration that has

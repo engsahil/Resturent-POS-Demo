@@ -13,6 +13,7 @@
  * printing is the reliable content-feed-and-cut path.
  */
 
+import { requireOnlineAuthorization } from './onlineAuthorization';
 import type { ReceiptWidth } from './receiptService';
 
 const PAGE_STYLE_ID = 'thermal-page-size';
@@ -235,6 +236,7 @@ export async function printReceipts({
   if (available.length === 0) {
     throw new Error('The receipt is not ready to print. Reopen it and try again.');
   }
+  await requireOnlineAuthorization();
 
   const frame = createFrame(width);
   const printDocument = frame.contentDocument;

@@ -1,5 +1,5 @@
 /**
- * Browser adapter for safe, offline-first POS backup and restore.
+ * Browser adapter for safe POS backup and restore.
  *
  * IndexedDB is the system of record. This service snapshots the actual store
  * schema in storage.config.ts and delegates format validation/merge planning

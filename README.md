@@ -1,6 +1,9 @@
 # POS — v6.1.0
 
-Offline-first Restaurant Point of Sale application. Version **6.1.0**.
+Online-only Restaurant Point of Sale application. Version **6.1.0**.
+
+The application only operates while its deployment is reachable. See
+[Online-only operation](#online-only-operation).
 
 ## v6.1.0 — focused UI update (this source package)
 
@@ -160,7 +163,7 @@ capabilities below were added.
   order-type and payment-method doughnuts, top selling items, recent orders
   (click to open the real receipt) and quick actions to every module.
 - **Banner image.** A professional restaurant banner is built into the app
-  (bundled 1600×500 asset, precached for offline use) and shows on the
+  (bundled 1600×500 asset) and shows on the
   dashboard by default, with only the restaurant name, a "Welcome back."
   greeting and an optional configured tagline over it — no editing controls on
   the banner itself. Customisation lives in Settings → Appearance (wide
@@ -204,11 +207,12 @@ reproduced verbatim from the run, not predicted.
 | Production build | `npm run build` | typecheck + build succeed, 61 precached files |
 | UI smoke (development only) | `node scripts/smoke-ui.mjs` | mounts, signs in, renders 10 routes, settings/appearance save, no duplicate dashboard, bell present, wizard skipped, no console errors |
 | First-run smoke (development only) | `node scripts/smoke-setup.mjs` | fresh terminal opens Sign-Up, registration returns to Sign-In, 6 wrong passwords retryable with no cooldown, sign-in opens the Dashboard, built-in banner with no overlay, custom banner preview/restore, Settings banner card, sign-out/returning-user guards |
-| Auth + banner browser smoke (development only) | `node scripts/verify-auth-banner-browser.mjs` | real Chromium: Setup at `/setup` on desktop and mobile, registration → Sign-In (no session), wrong password rejected, correct password → Dashboard, banner paints real pixels with no controls, exact name + greeting, Settings upload/Save card, banner renders offline, sign-out and protected-route guards |
+| Auth + banner browser smoke (development only) | `node scripts/verify-auth-banner-browser.mjs` | real Chromium: Setup at `/setup` on desktop and mobile, registration → Sign-In (no session), wrong password rejected, correct password → Dashboard, banner paints real pixels with no controls, exact name + greeting, Settings upload/Save card, nothing left that runs offline, sign-out and protected-route guards |
 | POS smoke (development only) | `node scripts/smoke-pos.mjs` | places real orders through the POS (steppers, discount cap, shortfall/change), print actions after every order, selected-order print document, single-flight printing, exact-once stock, Receipt on every order-list row incl. page 2 |
+| Online-only (development only) | `node scripts/verify-online-browser.mjs` | real Chromium: disconnection, failed authorization, paused deployment, refresh from cache, several tabs, restoration, background tabs, heartbeat overhead; with `LEGACY_DIST=<old build>` also the upgrade from a service-worker build |
 | POS browser smoke (development only) | `node scripts/smoke-pos-browser.mjs` | real Chromium layout/hit-testing: tour never covers print actions, receipt failures show Retry, legacy-deal receipts build, mobile cart steppers usable, last controls clear the tab bar, double-click places one order |
 
-`npm test` is dependency-free and offline. The UI smoke run needs two
+`npm test` needs no extra packages and no network. The UI smoke run needs two
 development-only packages that are **not** in `package.json`:
 
 ```bash
@@ -294,28 +298,34 @@ execute. Verified against a minimal two-line test page - any external
 
 `npm run serve` uses only Node's standard library (no extra dependency) and
 includes the single-page-app fallback, so deep links such as `/menu` work on a
-full page load. Any static server works equally well.
+full page load. It also serves the authorization endpoint, without which the
+application stays locked, so a plain static server is not enough.
 
 Assets are emitted with **relative** paths (`base: './'`), so the build also
 runs correctly from a sub-path such as `https://example.com/pos/`. The router
-derives its basename from the served directory, so routing works there too.
+derives its basename from the served directory, so routing works there too. The
+authorization endpoint is always requested at `/api/authorize` on that origin.
 Set `VITE_BASE=/your/path/` at build time if you need an absolute public path.
 
 ## Structure
 
 ```
+api/
+  authorize.js           online authorization endpoint (Vercel Function)
+vercel.json              SPA rewrite and cache headers
 public/
-  manifest.webmanifest   PWA manifest
-  sw.js                  app-shell service worker
+  manifest.webmanifest   web app manifest
+  sw.js                  removes the service worker of older versions; keep
   icons/                 svg + 192/512 + maskable png
 src/
   app/
     App.tsx              router composition + error boundary
+    onlineLock.ts        lock screen shown without online authorization
     AuthContext.tsx      auth provider & useAuth hook
     RequireAuth.tsx      route guard
     routes.tsx           route & navigation registry (single source of truth)
   components/
-    layout/              AppLayout, Sidebar, TabBar, OfflineBanner, PageHeader,
+    layout/              AppLayout, Sidebar, TabBar, PageHeader,
                          GlobalHeader (notification bell), NotificationBell,
                          ErrorBoundary
     admin/               AdminNav, DashboardSection, ManageLinkSection,
@@ -363,7 +373,7 @@ src/
                          notificationService, onboardingService,
                          displayPreferencesService, purchaseService,
                          syncQueueService
-  pwa/                   service worker registration, sw.template.js,
+  pwa/                   retireServiceWorker (cleanup of older versions),
                          installService (install capability detection)
   styles/                tokens.css, reset.css, global.css, print.css
   types/                 common + domain entity types
@@ -372,14 +382,14 @@ src/
 
 ## Local database
 
-All data lives in IndexedDB (`pos-db`, version 8) so the terminal keeps working
-without a network connection. There is no demo data — the database starts
+All data lives in IndexedDB (`pos-db`, version 9) in the browser. Using it
+requires [online authorization](#online-only-operation). There is no demo data — the database starts
 completely empty apart from the admin account created on first sign-in.
 
 **There is no server database.** No `DATABASE_URL`, no ORM, no connection
-string, and no backend is involved in storing or reading records. Vercel (or
-any other static host) only serves this application's files; the records stay
-in the browser.
+string, and no backend is involved in storing or reading records. Vercel only
+serves this application's files and confirms that it may run; the records stay in
+the browser.
 
 ### Data is kept per address (origin)
 
@@ -441,8 +451,9 @@ Practical consequences:
   later; `list()` hides those rows. Pass `{ hard: true }` to erase.
 - **Migrations** — versioned and idempotent in `src/data/db/migrations.ts`.
   Never edit a shipped migration; always add a new one.
-- **Offline-first** — local writes are the source of truth and are queued in
-  `syncQueue` for a future backend. Nothing is uploaded yet.
+- **Online-only access** — the records are local, but the database only opens
+  while the server has authorized use. Changes are queued in `syncQueue` for a
+  future backend. Nothing is uploaded yet.
 
 Repositories are the only supported way to touch the database:
 
@@ -456,8 +467,8 @@ await menuItemsRepository.update(item.id, { name: 'Chicken Karahi (Full)' });
 ## Synchronisation
 
 ```
-offline change -> local database -> sync queue
-               -> internet available -> synchronise
+authorized change -> local database -> sync queue
+               -> still authorized -> synchronise
                -> confirm success -> mark synced
 ```
 
@@ -630,8 +641,9 @@ This is enforced by tests that scan each screen for the vendor name.
 
 ## Installing the application
 
-The POS is a full PWA: manifest, service worker, offline caching, standalone
-display, maskable icons and app shortcuts.
+The POS can be installed: manifest, standalone display, maskable icons and app
+shortcuts. There is no service worker and no offline cache, so an installed copy
+needs the same live connection as a browser tab.
 
 ### Install support is reported honestly
 
@@ -664,36 +676,74 @@ selectable. None of this affects the browser experience.
 
 The app icon exposes jump targets for New order, Sales and Menu.
 
-## Offline-first
+## Online-only operation
 
-The application is designed to run with no internet at all. Normal billing
-never touches the network.
+The application works only while its deployment answers. If the internet drops,
+the endpoint fails, or the Vercel project is paused, every open tab locks within
+10 seconds and refreshing cannot bring it back. Records are kept, and access
+resumes by itself once the server confirms it.
 
-### What makes it work
+### How it works
 
-- **All data is local.** Orders, menu, inventory, deals, sales, settings and
-  licence state live in IndexedDB. There is no API call anywhere in the
-  billing path.
-- **The whole build is precached.** `scripts/build-sw.mjs` runs after every
-  build and injects a manifest of every emitted file into the service worker,
-  so all 38 assets are cached on install. Runtime caching alone was not
-  enough: a route the operator had never opened while online would fail
-  offline.
-- **Navigations are served cache-first**, then refreshed in the background, so
-  deep links work offline and updates are still picked up.
-- **Connectivity is verified, not assumed.** After a page load served from
-  cache, `navigator.onLine` can report `true` with no connection. A small
-  same-origin probe against an intentionally un-cached file confirms the real
-  state, so the offline indicator is accurate.
+- **Authorization.** `api/authorize.js` runs on the same deployment as the site,
+  so pausing the project withdraws it. The client sends a fresh nonce about
+  every 5 seconds and accepts only an uncached answer containing that nonce.
+- **Lease.** The confirmation lives in tab memory and expires 10 seconds after
+  the request was sent. Nothing in browser storage can grant access.
+- **Enforcement.** Opening the database, printing and sending queued changes all
+  require a current lease. The lock screen reflects this; it is not the
+  mechanism. A refused operation is never replayed later.
+- **Background tabs** send no heartbeats. They check again as soon as they are
+  shown, focused, or need the database.
+- **Caching.** HTML and the endpoint are `no-store`. Hashed files in `/assets`
+  stay cached, but they cannot start the application without authorization.
+- **Older versions.** `public/sw.js` removes the service worker and caches that
+  earlier builds installed. Keep it, because browsers that have not visited
+  since still request that URL.
+
+### Rollout
+
+A paused deployment cannot deliver an update. A browser still running an older
+offline-capable build must open the new version **once while the deployment is
+live**. Until it does, it keeps working offline.
+
+### Other hosts
+
+The host must run `api/authorize.js` or provide the same contract. On a plain
+static host the application stays locked. `npm run dev`, `npm run preview` and
+`scripts/serve.mjs` already serve it.
+
+### Preview deployments
+
+Vercel's pause applies to production. Existing preview URLs keep serving, and
+each authorizes itself. Protect them with Vercel Authentication (**Settings >
+Deployment Protection**) or delete them.
+
+### Function usage
+
+Each visible tab makes 720 calls an hour, about 216,000 a month at 10 hours a
+day. Vercel's Hobby plan includes 1,000,000 invocations a month, or roughly four
+such tabs. Going over the limit can make the endpoint unavailable, which locks
+the application. `VITE_ONLINE_HEARTBEAT_MS=8000` cuts calls by 37%.
+
+### Optional: a separate control plane
+
+Not needed for pausing production. To revoke access without pausing, or to cover
+preview URLs, host the same contract on another provider, change `endpoint` in
+`src/config/online.config.ts`, and allow the site's origin through CORS. It must
+return the nonce with `Cache-Control: no-store`. The application then also
+depends on that service's uptime.
 
 ### Known limits, stated plainly
 
-Direct ESC/POS printing still needs the platform to allow it (Chromium with
-WebUSB/Web Serial, secure context) - that is a platform constraint, not a
-network one, and receipt generation and browser printing work offline
-regardless. If a licence API is ever configured, activation of a *new* key
-would need connectivity; an already-activated terminal stays activated
-offline indefinitely.
+There is no business server: orders are calculated and stored in the browser. The
+server decides whether the shipped application may run, but it cannot stop
+someone who modifies the JavaScript on their own device, or who reads their own
+IndexedDB with developer tools. Preventing that requires moving records and
+operations to a server.
+
+Direct ESC/POS printing also needs Chromium with WebUSB or Web Serial in a secure
+context.
 
 ## Licensing
 
@@ -722,21 +772,20 @@ implying otherwise.
 ### Connecting a real licence server
 
 Set `VITE_LICENSE_API_URL` at build time. `createValidator()` then returns the
-remote validator instead of the offline one - the service, storage shape and UI
+remote validator instead of the local one - the service, storage shape and UI
 are untouched. The expected request/response contract is documented in
 `src/services/license/README.md`.
 
-If the server is unreachable, activation falls back to the offline signature
-check, so a genuine key still activates while the connection is down. A forged
+If the server is unreachable, activation falls back to the local signature
+check, so a genuine key still activates while the licence server is down. A forged
 key still fails.
 
-### Offline policy
+### Licence state and connectivity
 
-Once activated, the licence stays active offline **indefinitely** until
-explicitly deactivated. This is deliberate for a POS: a till must never stop
-trading because the internet is down. A failed re-verification caused by a
-network problem never deactivates a working terminal; only a key that fails
-signature verification outright is marked invalid.
+Once activated, the licence stays active until explicitly deactivated. A failed
+re-verification caused by a network problem never deactivates a terminal; only a
+key that fails signature verification outright is marked invalid. The licence
+does not permit offline use: online authorization is required regardless.
 
 ## Admin panel
 
@@ -973,11 +1022,12 @@ customer's history, shown with a `CANCELLED` badge, is excluded from customer
 stats, and cannot be cancelled twice (its Cancel button is gone). All of it
 survives a reload.
 
-### Offline
+### Connectivity
 
-Billing reads locally stored menu data and writes to IndexedDB. **No network
-is involved** — verified by completing an order with the browser forced
-offline.
+Billing reads locally stored menu data and writes to IndexedDB, and both require
+current online authorization. An order in progress when access is lost is kept
+on screen behind the lock and can be completed after access returns. It is never
+submitted automatically.
 
 ## Delivery Management
 
@@ -1310,7 +1360,7 @@ so an upgrade frees anyone who was mid-lockout.
 
 ## Key decisions
 
-**Version** — `5.1.9` in `package.json` and `src/config/app.config.ts` (the service worker cache revision is derived from the built assets).
+**Version** — `5.1.9` in `package.json` and `src/config/app.config.ts`.
 
 **Currency** — Pakistani Rupees only. Money is stored as **integer paisa** to avoid
 floating-point drift and formatted through `formatMoney()` so `Rs.` is never
@@ -1345,14 +1395,13 @@ scale-down on button press. All of it collapses under
 tab bar carrying all eight sections. Touch targets are 44px minimum, inputs use
 16px text to avoid iOS zoom-on-focus, and safe-area insets are respected.
 
-**PWA** — Manifest, icons (incl. maskable), theme colour and an app-shell service
-worker are in place. The worker is registered in production builds only so dev
-hot reload is unaffected.
+**Installable, not offline** — Manifest, icons (incl. maskable) and theme colour
+are in place. There is deliberately no service worker.
 
 **No chrome** — A slim header exists only to host the notification centre and the
 configured restaurant name; there is no footer, marketing section or promotional
-content. Each screen renders its own `PageHeader`, and the offline banner appears
-only when the connection drops. All sections remain reachable from the
+content. Each screen renders its own `PageHeader`, and a lock screen
+covers the application when online authorization is lost. All sections remain reachable from the
 horizontally scrollable mobile tab bar, so there is no hamburger menu or drawer.
 
 **No invented data** — Every section is a professional empty state. The only

@@ -2,9 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from '@/app/App';
-import { registerServiceWorker } from '@/pwa/registerServiceWorker';
+import { startOnlineLock } from '@/app/onlineLock';
+import { retireServiceWorker } from '@/pwa/retireServiceWorker';
 import { installService } from '@/pwa/installService';
 import { databaseService } from '@/services/databaseService';
+import {
+  startOnlineAuthorization,
+  subscribeOnlineStatus,
+} from '@/services/onlineAuthorization';
 import '@/styles/global.css';
 
 const container = document.getElementById('root');
@@ -39,27 +44,47 @@ function clearBootScreen(): void {
   window.setTimeout(() => boot.remove(), 200);
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <BrowserRouter
-      basename={resolveBasename()}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
-);
+function mountApplication(): void {
+  createRoot(container!).render(
+    <StrictMode>
+      <BrowserRouter
+        basename={resolveBasename()}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <App />
+      </BrowserRouter>
+    </StrictMode>,
+  );
 
-// Open the local database and request persistent storage before the first
-// paint completes. Failures surface through the app's own error handling
-// rather than blocking startup.
-void databaseService.initialise().then(() => {
-  // Background synchronisation. Inert unless VITE_SYNC_API_URL is set, and
-  // never on the billing path.
-  void import('@/services/sync/syncEngine').then(({ syncEngine }) => {
-    syncEngine.start();
+  // Open the local database and request persistent storage before the first
+  // paint completes. Failures surface through the app's own error handling
+  // rather than blocking startup.
+  void databaseService.initialise().then(() => {
+    // Background synchronisation. Inert unless VITE_SYNC_API_URL is set, and
+    // never on the billing path.
+    void import('@/services/sync/syncEngine').then(({ syncEngine }) => {
+      syncEngine.start();
+    });
   });
+
+  // The shell is mounted; drop the boot placeholder.
+  clearBootScreen();
+}
+
+/*
+ * Nothing is mounted until the server has authorized this page load, so a
+ * bundle that came from a cache stops at the lock screen. After that the
+ * application stays mounted; losing access covers it instead of unmounting
+ * it, so work in progress is still there when access returns.
+ */
+let mounted = false;
+subscribeOnlineStatus((status) => {
+  if (status !== 'authorized' || mounted) return;
+  mounted = true;
+  mountApplication();
 });
+startOnlineLock();
+startOnlineAuthorization();
 
 /*
  * Automated-test bridge.
@@ -139,11 +164,8 @@ if (import.meta.env.VITE_EXPOSE_TEST_API === 'true') {
   })();
 }
 
-registerServiceWorker();
+void retireServiceWorker();
 
 // Watch for the browser's install prompt so Admin can offer installation
 // only when it will actually work.
 installService.start();
-
-// The shell is mounted; drop the boot placeholder.
-clearBootScreen();

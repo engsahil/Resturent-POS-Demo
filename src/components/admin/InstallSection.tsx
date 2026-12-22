@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui';
 import { useInstallState } from '@/hooks/useInstallState';
 import { installService } from '@/pwa/installService';
@@ -14,32 +14,6 @@ import styles from './PanelSection.module.css';
 export function InstallSection() {
   const install = useInstallState();
   const [outcome, setOutcome] = useState<string | null>(null);
-  const [swReady, setSwReady] = useState<boolean | null>(null);
-  const [cached, setCached] = useState<number | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-        if (active) setSwReady(false);
-        return;
-      }
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (active) setSwReady(Boolean(registration?.active));
-
-      try {
-        const keys = await caches.keys();
-        const cache = keys[0] ? await caches.open(keys[0]) : null;
-        const entries = cache ? (await cache.keys()).length : 0;
-        if (active) setCached(entries);
-      } catch {
-        if (active) setCached(null);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleInstall() {
     const result = await installService.promptInstall();
@@ -89,7 +63,8 @@ export function InstallSection() {
           <>
             <p className={styles.hint}>
               Install the POS so it launches in its own window, starts from
-              your applications list, and keeps working offline.
+              your applications list. An online connection is still required
+              to use it.
             </p>
             <div className={styles.actions}>
               <Button onClick={() => void handleInstall()}>
@@ -114,8 +89,8 @@ export function InstallSection() {
         ) : (
           <p className={styles.hint}>
             This browser does not support installing web applications. The POS
-            still works normally in the browser, including offline. Chrome or
-            Edge on desktop and Android support installation.
+            still works normally in the browser. Chrome or Edge on desktop and
+            Android support installation.
           </p>
         )}
 
@@ -127,31 +102,16 @@ export function InstallSection() {
       </section>
 
       <section className={styles.card}>
-        <h3 className={styles.cardTitle}>Offline readiness</h3>
+        <h3 className={styles.cardTitle}>Online access</h3>
         <p className={styles.hint}>
-          The application caches itself so it opens without a connection.
+          The application needs an active connection to its server. It locks
+          when the connection is lost and resumes when it returns.
         </p>
         <dl className={styles.details}>
           <div className={styles.row}>
             <dt className={styles.rowLabel}>Display mode</dt>
             <dd className={styles.rowValue}>
               {install.standalone ? 'Standalone window' : 'Browser tab'}
-            </dd>
-          </div>
-          <div className={styles.row}>
-            <dt className={styles.rowLabel}>Service worker</dt>
-            <dd className={styles.rowValue}>
-              {swReady === null
-                ? 'Checking'
-                : swReady
-                  ? 'Active'
-                  : 'Not registered (development build)'}
-            </dd>
-          </div>
-          <div className={styles.row}>
-            <dt className={styles.rowLabel}>Files cached</dt>
-            <dd className={styles.rowValue}>
-              {cached === null ? '--' : cached}
             </dd>
           </div>
         </dl>

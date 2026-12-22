@@ -26,6 +26,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { indexedDB, IDBKeyRange } from 'fake-indexeddb';
+import './authorize-stub.mjs';
 
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
@@ -366,7 +367,7 @@ if (MODE === 'fresh') {
   assert.equal(restored.banner, null, 'restoring the default clears the custom banner');
   assert.equal(restored.name, 'Test Kitchen', 'restoring the default kept the profile');
 
-  /* ---- Source-level guards: overlay gone, default wired, SW precaches -- */
+  /* ---- Source-level guards: overlay gone, default wired, SW retired --- */
 
   assert.equal(
     sourceIncludes('src/pages/DashboardPage.tsx', 'Change banner'),
@@ -399,9 +400,9 @@ if (MODE === 'fresh') {
     'no failed-attempt threshold remains in auth configuration',
   );
   assert.equal(
-    sourceIncludes('scripts/build-sw.mjs', "'.jpg'"),
-    true,
-    'the service worker precaches the bundled banner for offline use',
+    sourceIncludes('public/sw.js', "addEventListener('fetch'"),
+    false,
+    'the retirement service worker never answers a request from a cache',
   );
   assert.ok(
     fs.existsSync(path.join(root, 'src/assets/default-restaurant-banner.jpg')),

@@ -3,7 +3,7 @@
  *
  * Logos are downscaled and re-encoded in the browser before they ever reach
  * the database, so a 4 MB camera photo is stored as a few kilobytes. Doing
- * this locally keeps the app offline-first and avoids shipping an image
+ * this locally needs no upload service and avoids shipping an image
  * library — canvas is built in.
  */
 
