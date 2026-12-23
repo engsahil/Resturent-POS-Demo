@@ -1,17 +1,22 @@
 /**
  * Promise wrapper around IndexedDB — the application's system of record.
  *
- * Zero dependencies. All business data lives here so the terminal works
- * offline and survives refreshes, restarts and reboots. React state is only
- * ever a cache of what is stored here, never the source of truth.
+ * Zero dependencies. All business data lives here so it survives refreshes,
+ * restarts and reboots. React state is only ever a cache of what is stored
+ * here, never the source of truth.
+ *
+ * Holding the data locally does not make it usable offline: `openDatabase` is
+ * the single way in, and it requires live server authorization.
  */
 
 import {
   ALL_STORES,
   DB_NAME,
   DB_VERSION,
+  STORES,
   type StoreName,
 } from '@/config/storage.config';
+import { requireOnlineAuthorization } from '@/services/onlineAuthorization';
 import { runMigrations } from './migrations';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -35,7 +40,13 @@ function promisifyTransaction(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export function openDatabase(): Promise<IDBDatabase> {
+/** Open the database for a protected operation. Rejects when not online. */
+export async function openDatabase(): Promise<IDBDatabase> {
+  await requireOnlineAuthorization();
+  return connect();
+}
+
+function connect(): Promise<IDBDatabase> {
   if (!isSupported()) {
     return Promise.reject(new Error('IndexedDB is not available.'));
   }
@@ -89,7 +100,14 @@ async function withStore<T>(
   mode: IDBTransactionMode,
   fn: (store: IDBObjectStore) => Promise<T> | T,
 ): Promise<T> {
-  const database = await openDatabase();
+  /*
+   * The upload queue is bookkeeping for a write that was already authorized
+   * and committed. If the lease lapsed between the two, refusing the entry
+   * would silently lose that change from the backend. It cannot run anything:
+   * the sync engine needs its own authorization before it sends.
+   */
+  const database =
+    storeName === STORES.syncQueue ? await connect() : await openDatabase();
   const tx = database.transaction(storeName, mode);
   const result = await fn(tx.objectStore(storeName));
   await promisifyTransaction(tx);

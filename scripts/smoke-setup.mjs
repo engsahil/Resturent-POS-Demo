@@ -29,6 +29,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Window } from 'happy-dom';
 import { indexedDB, IDBKeyRange } from 'fake-indexeddb';
+import './authorize-stub.mjs';
 
 const USERNAME = 'first-owner';
 const PASSWORD = 'first-owner-pass';

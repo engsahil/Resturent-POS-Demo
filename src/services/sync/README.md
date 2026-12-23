@@ -3,12 +3,12 @@
 ## Flow
 
 ```
-offline change -> local database -> sync queue
-               -> internet available -> synchronise
+authorized change -> local database -> sync queue
+               -> still authorized -> synchronise
                -> confirm success -> mark synced
 ```
 
-Local writes are always applied immediately. Every write to a syncable store
+Local writes are applied immediately while online authorization is current. Every write to a syncable store
 passes through `data/repositories/changeTracker.ts`, which enqueues it. The
 engine drains the queue in the background whenever a backend is configured and
 the device is online.

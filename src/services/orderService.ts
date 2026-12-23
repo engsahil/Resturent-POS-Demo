@@ -3,7 +3,8 @@
  *
  * Cart state lives in the UI; this module owns the money maths and the
  * permanent record of a completed order. Everything runs against locally
- * stored data — no network is involved, so billing works fully offline.
+ * stored data, which the database layer only opens while the server has
+ * authorized this session (see onlineAuthorization.ts).
  *
  * All money is integer paisa. Rupee values never enter the arithmetic.
  */

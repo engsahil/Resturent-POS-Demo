@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import './authorize-stub.mjs';
 
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
@@ -18,7 +19,7 @@ Module._resolveFilename = function resolveFilename(request, parent, isMain, opti
 };
 
 Module._extensions['.ts'] = (module, filename) => {
-  const source = fs.readFileSync(filename, 'utf8');
+  const source = fs.readFileSync(filename, 'utf8').replace(/\bimport\.meta\.env\b/g, '({})');
   const output = ts.transpileModule(source, {
     fileName: filename,
     compilerOptions: {

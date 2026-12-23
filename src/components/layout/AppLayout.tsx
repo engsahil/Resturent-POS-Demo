@@ -7,7 +7,6 @@ import { onboardingService } from '@/services/onboardingService';
 import { GlobalHeader } from './GlobalHeader';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
-import { OfflineBanner } from './OfflineBanner';
 import { SyncIndicator } from './SyncIndicator';
 import { Spinner } from '@/components/ui';
 import styles from './AppLayout.module.css';
@@ -47,7 +46,6 @@ export function AppLayout() {
 
       <div className={styles.body}>
         {pathname === ROUTE_PATHS.dashboard ? <GlobalHeader /> : null}
-        <OfflineBanner />
         {/* Renders nothing unless a sync backend is configured. */}
         <div className={styles.syncSlot} data-print-hide>
           <SyncIndicator />

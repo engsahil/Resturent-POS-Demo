@@ -13,6 +13,7 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, resolve, normalize, sep } from 'node:path';
+import { handleAuthorize } from './authorize-middleware.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const port = Number(process.env.PORT ?? 4173);
@@ -36,13 +37,15 @@ const TYPES = {
 async function send(res, status, body, type) {
   res.writeHead(status, {
     'Content-Type': type ?? 'text/plain; charset=utf-8',
-    'Cache-Control': 'no-cache',
+    // As vercel.json: the page itself must always come from the server.
+    'Cache-Control': type?.startsWith('text/html') ? 'no-store' : 'no-cache',
   });
   res.end(body);
 }
 
 const server = createServer(async (req, res) => {
   try {
+    if (handleAuthorize(req, res)) return;
     const url = new URL(req.url ?? '/', 'http://localhost');
     // Block path traversal: resolve, then require the result stays in root.
     const rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');

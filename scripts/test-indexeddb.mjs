@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { indexedDB, IDBKeyRange } from 'fake-indexeddb';
+import './authorize-stub.mjs';
 
 const require = createRequire(import.meta.url);
 const fs = require('node:fs');

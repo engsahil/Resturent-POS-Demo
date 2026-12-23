@@ -104,18 +104,6 @@ export const ChevronRightIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const OfflineIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="m2.5 2.5 19 19" />
-    <path d="M8.5 16.4a5 5 0 0 1 7 0" />
-    <path d="M5 12.9a10 10 0 0 1 4-2.5" />
-    <path d="M15 10.4a10 10 0 0 1 4 2.5" />
-    <path d="M2 8.8a15 15 0 0 1 4.6-3" />
-    <path d="M22 8.8a15 15 0 0 0-9.6-3.7" />
-    <path d="M12 20h.01" />
-  </Icon>
-);
-
 export const AlertIcon = (props: IconProps) => (
   <Icon {...props}>
     <circle cx="12" cy="12" r="9" />

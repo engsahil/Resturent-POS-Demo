@@ -60,7 +60,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '1. Overview',
       body: [
         `This Privacy Policy explains how the ${VENDOR.name} point of sale application ("the Application") handles information. The Application is operated by ${LEGAL_PLACEHOLDERS.company} ("the Operator", "we", "us").`,
-        'The Application is designed to run entirely on the device it is installed on. It is an offline-first system: it is built to work without an internet connection, and it does not require one to take orders, print receipts or record sales.',
+        'The Application stores and processes your records on the device it runs on. It requires an active internet connection: while it is open it regularly contacts its own server to confirm that access is authorised, and it locks when that confirmation is unavailable. These checks do not include your business records.',
       ],
     },
     {
@@ -189,7 +189,7 @@ export const TERMS: LegalDocument = {
     {
       heading: '6. Local data storage',
       body: [
-        'The Application stores business data on the device on which it runs. This design allows it to operate without an internet connection.',
+        'The Application stores business data on the device on which it runs. Using the Application requires an active internet connection and authorisation from its server.',
         'Because data is held locally, it can be lost if the device fails, if the application data is cleared, or if the browser removes stored data to reclaim space. You are responsible for maintaining backups appropriate to the value of your records.',
       ],
     },
@@ -251,7 +251,7 @@ export function applicationInformation(): { label: string; value: string }[] {
     { label: 'Currency code', value: CURRENCY.code },
     { label: 'Locale', value: APP_CONFIG.locale },
     { label: 'Time zone', value: APP_CONFIG.timezone },
-    { label: 'Data storage', value: 'Local device (offline-first)' },
+    { label: 'Data storage', value: 'Local device (online access required)' },
     { label: 'Provider', value: VENDOR.name },
   ];
 }

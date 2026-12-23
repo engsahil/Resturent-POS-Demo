@@ -390,36 +390,15 @@ try {
   check(settings.previewIsDefault, 'the banner card previews the built-in banner');
   await page.screenshot({ path: path.join(SHOTS, '06-settings-appearance.png'), fullPage: true });
 
-  /* ------------------- 6. Default banner works offline ---------------- */
+  /* ------------- 6. Nothing is left that could run offline ------------ */
 
   await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle2' });
-  // Give the service worker time to finish precaching the shell + banner.
-  await page.waitForFunction(
-    () => navigator.serviceWorker?.controller !== null,
-    { timeout: 30000 },
-  );
-  await sleep(1500);
-  await page.setOfflineMode(true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(
-    () => Boolean(document.querySelector('#main-content')),
-    { timeout: 30000 },
-  );
-  const offlineBanner = await page.waitForFunction(
-    () => {
-      const image = document.querySelector('section[aria-label="Restaurant banner"] img');
-      return image && image.complete && image.naturalWidth > 0
-        ? { width: image.naturalWidth, src: image.getAttribute('src') }
-        : false;
-    },
-    { timeout: 30000 },
-  );
-  const offline = await offlineBanner.jsonValue();
   check(
-    /default-restaurant-banner/.test(offline.src) && offline.width > 0,
-    'the built-in banner still renders with the network switched off',
+    await page.evaluate(async () =>
+      (await navigator.serviceWorker.getRegistrations()).length === 0
+      && (await caches.keys()).length === 0),
+    'no service worker or application cache is installed',
   );
-  await page.setOfflineMode(false);
 
   /* ------------------------- 7. Signing out --------------------------- */
 

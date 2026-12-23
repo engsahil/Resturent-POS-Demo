@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — online-only operation
+
+### Changed
+- The application requires current server authorization (`POST /api/authorize`).
+  Without it for 10 seconds, every open tab locks; access resumes automatically.
+- The database, printing and sync uploads refuse to run without authorization.
+  A refused operation is not queued or replayed.
+- `vercel.json` sets `no-store` on HTML and the authorization endpoint and keeps
+  hashed assets cached. Direct links such as `/sales` now load on Vercel.
+
+### Removed
+- Service worker, precache, cache-first navigation and the offline banner.
+  `public/sw.js` now only removes the worker and caches of older versions.
+
+### Preserved
+- Version 6.1.0, IndexedDB v9 and all records, checkout, receipts, reports,
+  authentication and layout. No new dependency.
+
 ## 6.1.0 — focused UI update (source package)
 
 ### Fixed

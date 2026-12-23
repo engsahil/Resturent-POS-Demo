@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { indexedDB, IDBKeyRange } from 'fake-indexeddb';
+import './authorize-stub.mjs';
 const require = createRequire(import.meta.url);
 const assert = require('node:assert/strict');
 const fs = require('node:fs'); const path = require('node:path'); const Module = require('node:module'); const ts = require('typescript');

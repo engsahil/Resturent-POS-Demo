@@ -1,6 +1,17 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { handleAuthorize } from './scripts/authorize-middleware.mjs';
+
+type Middlewares = { use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void };
+
+/** Vercel serves api/authorize.js in production; the dev and preview servers need it too. */
+const serveAuthorize = ({ middlewares }: { middlewares: Middlewares }) => {
+  middlewares.use((req, res, next) => {
+    if (!handleAuthorize(req, res)) next();
+  });
+};
 
 export default defineConfig({
   /*
@@ -14,7 +25,14 @@ export default defineConfig({
    * public path (e.g. a CDN).
    */
   base: process.env.VITE_BASE ?? './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'online-authorization',
+      configureServer: serveAuthorize,
+      configurePreviewServer: serveAuthorize,
+    },
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
